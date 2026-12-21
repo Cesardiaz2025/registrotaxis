@@ -1,0 +1,293 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitive helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'diazperezcesara@gmail.com' ||
+        request.auth.token.email == 'info@tolitecno.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isShortString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Validation Blueprint: AdminUser
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt']) &&
+        isValidId(data.uid) &&
+        isShortString(data.email, 5, 160) &&
+        isShortString(data.displayName, 2, 120) &&
+        data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: DriverPublic (zero PII)
+    function isValidDriverPublic(data) {
+      return data.keys().hasAll([
+          'driverCode', 'fullName', 'plate', 'internalNumber',
+          'vehicleBrand', 'vehicleModel', 'vehicleYear', 'vehicleColor',
+          'company', 'verificationStatus', 'disciplinaryStatus',
+          'licenseExpiry', 'soatExpiry', 'rtmExpiry', 'operationCardExpiry',
+          'insuranceExpiry', 'avgRating', 'totalRatings', 'totalRides',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'driverCode', 'ownerUid', 'fullName', 'photoUrl', 'plate', 'internalNumber',
+          'vehicleBrand', 'vehicleModel', 'vehicleYear', 'vehicleColor',
+          'company', 'verificationStatus', 'disciplinaryStatus',
+          'licenseExpiry', 'soatExpiry', 'rtmExpiry', 'operationCardExpiry',
+          'insuranceExpiry', 'avgRating', 'totalRatings', 'totalRides',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isShortString(data.driverCode, 3, 40) &&
+        data.driverCode.matches('^[A-Z0-9_\\-]+$') &&
+        (!('ownerUid' in data) || isShortString(data.ownerUid, 0, 128)) &&
+        isShortString(data.fullName, 2, 120) &&
+        (!('photoUrl' in data) || isShortString(data.photoUrl, 0, 300)) &&
+        isShortString(data.plate, 5, 12) &&
+        data.plate.matches('^[A-Z0-9\\-]+$') &&
+        isShortString(data.internalNumber, 1, 24) &&
+        isShortString(data.vehicleBrand, 2, 60) &&
+        isShortString(data.vehicleModel, 1, 60) &&
+        data.vehicleYear is number && data.vehicleYear >= 1990 && data.vehicleYear <= 2035 &&
+        isShortString(data.vehicleColor, 2, 40) &&
+        isShortString(data.company, 2, 100) &&
+        data.verificationStatus in ['verificado', 'pendiente', 'vencido', 'suspendido'] &&
+        data.disciplinaryStatus in ['sin_antecedentes', 'amonestacion_leve', 'en_investigacion', 'sancionado'] &&
+        isShortString(data.licenseExpiry, 8, 20) &&
+        isShortString(data.soatExpiry, 8, 20) &&
+        isShortString(data.rtmExpiry, 8, 20) &&
+        isShortString(data.operationCardExpiry, 8, 20) &&
+        isShortString(data.insuranceExpiry, 8, 20) &&
+        data.avgRating is number && data.avgRating >= 0 && data.avgRating <= 5 &&
+        data.totalRatings is number && data.totalRatings >= 0 && data.totalRatings <= 1000000 &&
+        data.totalRides is number && data.totalRides >= 0 && data.totalRides <= 1000000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: DriverPrivate (PII isolated)
+    function isValidDriverPrivate(data) {
+      return data.keys().hasAll([
+          'driverCode', 'documentId', 'phone', 'email', 'address',
+          'licenseNumber', 'licenseCategory', 'soatPolicy', 'rtmCertificate',
+          'operationCardNumber', 'disciplinaryCertNumber', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'driverCode', 'ownerUid', 'documentId', 'phone', 'email', 'address',
+          'birthDate', 'emergencyContact', 'licenseNumber', 'licenseCategory',
+          'soatPolicy', 'rtmCertificate', 'operationCardNumber',
+          'disciplinaryCertNumber', 'disciplinaryNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        isShortString(data.driverCode, 3, 40) &&
+        (!('ownerUid' in data) || isShortString(data.ownerUid, 0, 128)) &&
+        isShortString(data.documentId, 5, 30) &&
+        isShortString(data.phone, 7, 25) &&
+        isShortString(data.email, 5, 160) &&
+        isShortString(data.address, 4, 200) &&
+        (!('birthDate' in data) || isShortString(data.birthDate, 0, 20)) &&
+        (!('emergencyContact' in data) || isShortString(data.emergencyContact, 0, 120)) &&
+        isShortString(data.licenseNumber, 3, 40) &&
+        isShortString(data.licenseCategory, 2, 16) &&
+        isShortString(data.soatPolicy, 3, 60) &&
+        isShortString(data.rtmCertificate, 3, 60) &&
+        isShortString(data.operationCardNumber, 3, 60) &&
+        isShortString(data.disciplinaryCertNumber, 3, 60) &&
+        (!('disciplinaryNotes' in data) || isShortString(data.disciplinaryNotes, 0, 500)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Ride
+    function isValidRide(data) {
+      return data.keys().hasAll([
+          'ticketCode', 'driverId', 'driverName', 'driverPlate', 'internalNumber',
+          'pickupLabel', 'pickupLat', 'pickupLng', 'destinationLabel',
+          'currentLat', 'currentLng', 'fareAmount', 'departureTimeLabel',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ticketCode', 'driverId', 'driverName', 'driverPlate', 'internalNumber',
+          'passengerName', 'pickupLabel', 'pickupLat', 'pickupLng', 'destinationLabel',
+          'currentLat', 'currentLng', 'fareAmount', 'departureTimeLabel',
+          'status', 'rating', 'ratingTags', 'ratingComment', 'createdAt', 'updatedAt'
+        ]) &&
+        isShortString(data.ticketCode, 4, 32) &&
+        data.ticketCode.matches('^[A-Z0-9_\\-]+$') &&
+        isValidId(data.driverId) &&
+        isShortString(data.driverName, 2, 120) &&
+        isShortString(data.driverPlate, 5, 12) &&
+        isShortString(data.internalNumber, 1, 24) &&
+        (!('passengerName' in data) || isShortString(data.passengerName, 0, 100)) &&
+        isShortString(data.pickupLabel, 2, 200) &&
+        data.pickupLat is number && data.pickupLat >= -90 && data.pickupLat <= 90 &&
+        data.pickupLng is number && data.pickupLng >= -180 && data.pickupLng <= 180 &&
+        isShortString(data.destinationLabel, 1, 200) &&
+        data.currentLat is number && data.currentLat >= -90 && data.currentLat <= 90 &&
+        data.currentLng is number && data.currentLng >= -180 && data.currentLng <= 180 &&
+        data.fareAmount is number && data.fareAmount >= 0 && data.fareAmount <= 5000000 &&
+        isShortString(data.departureTimeLabel, 4, 60) &&
+        data.status in ['en_curso', 'finalizado', 'cancelado'] &&
+        (!('rating' in data) || (data.rating is number && data.rating >= 0 && data.rating <= 5)) &&
+        (!('ratingTags' in data) || (
+          data.ratingTags is list &&
+          data.ratingTags.size() <= 6 &&
+          (data.ratingTags.size() == 0 || data.ratingTags[0] is string)
+        )) &&
+        (!('ratingComment' in data) || isShortString(data.ratingComment, 0, 400)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Admin allowlist collection
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(uid) && isValidAdminUser(incoming()) && isAdmin() && incoming().createdAt == request.time;
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // Public driver verification records (zero PII)
+    match /drivers/{driverId} {
+      allow get: if isValidId(driverId);
+      allow list: if isAdmin() || resource.data.verificationStatus in ['verificado', 'pendiente', 'vencido', 'suspendido'];
+      allow create: if isValidId(driverId) &&
+        isValidDriverPublic(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            incoming().verificationStatus == 'pendiente' &&
+            incoming().avgRating == 0 &&
+            incoming().totalRatings == 0 &&
+            incoming().totalRides == 0 &&
+            (
+              !('ownerUid' in incoming()) ||
+              incoming().ownerUid == '' ||
+              (isSignedIn() && incoming().ownerUid == request.auth.uid)
+            )
+          )
+        );
+      allow update: if isValidId(driverId) &&
+        isValidDriverPublic(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().driverCode == existing().driverCode &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isVerifiedUser() &&
+            existing().ownerUid == request.auth.uid &&
+            incoming().ownerUid == existing().ownerUid &&
+            incoming().verificationStatus == existing().verificationStatus &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName', 'photoUrl', 'plate', 'internalNumber',
+              'vehicleBrand', 'vehicleModel', 'vehicleYear', 'vehicleColor',
+              'company', 'licenseExpiry', 'soatExpiry', 'rtmExpiry',
+              'operationCardExpiry', 'insuranceExpiry', 'updatedAt'
+            ])
+          ) || (
+            incoming().ownerUid == existing().ownerUid &&
+            incoming().verificationStatus == existing().verificationStatus &&
+            incoming().totalRatings >= existing().totalRatings &&
+            incoming().totalRatings <= existing().totalRatings + 1 &&
+            incoming().totalRides >= existing().totalRides &&
+            incoming().totalRides <= existing().totalRides + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'avgRating', 'totalRatings', 'totalRides', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(driverId) && isAdmin();
+
+      // Private PII dossier (owner or admin read/update; create allowed atomically with driver record)
+      match /private/dossier {
+        allow get: if isValidId(driverId) && (
+          isAdmin() ||
+          (isVerifiedUser() && existing().ownerUid == request.auth.uid)
+        );
+        allow list: if false;
+        allow create: if isValidId(driverId) &&
+          isValidDriverPrivate(incoming()) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/drivers/$(driverId)) && (
+            isAdmin() ||
+            !('ownerUid' in incoming()) ||
+            incoming().ownerUid == '' ||
+            (isSignedIn() && incoming().ownerUid == request.auth.uid)
+          );
+        allow update: if isValidId(driverId) &&
+          isValidDriverPrivate(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().driverCode == existing().driverCode &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().updatedAt == request.time && (
+            isAdmin() ||
+            (isVerifiedUser() && existing().ownerUid == request.auth.uid)
+          );
+        allow delete: if isValidId(driverId) && isAdmin();
+      }
+    }
+
+    // Active & completed rides
+    match /rides/{rideId} {
+      allow get: if isValidId(rideId);
+      allow list: if isAdmin();
+      allow create: if isValidId(rideId) &&
+        isValidRide(incoming()) &&
+        incoming().status == 'en_curso' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/drivers/$(incoming().driverId));
+      allow update: if isValidId(rideId) &&
+        isValidRide(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().driverId == existing().driverId &&
+        incoming().ticketCode == existing().ticketCode &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            existing().status == 'en_curso' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'currentLat', 'currentLng', 'destinationLabel', 'fareAmount', 'status', 'updatedAt'
+            ])
+          ) || (
+            existing().status == 'finalizado' &&
+            (!('rating' in existing()) || existing().rating == 0) &&
+            incoming().status == 'finalizado' &&
+            incoming().rating >= 1 && incoming().rating <= 5 &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'rating', 'ratingTags', 'ratingComment', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(rideId) && isAdmin();
+    }
+  }
+}

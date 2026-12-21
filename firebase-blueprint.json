@@ -1,0 +1,362 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator account granting access to TOLITECNO fleet management and PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt"]
+    },
+    "DriverPublic": {
+      "title": "DriverPublic",
+      "description": "Public verification card for a registered taxi driver (PII-isolated; safe for passenger QR scanning).",
+      "type": "object",
+      "properties": {
+        "driverCode": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "plate": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 12,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "internalNumber": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "vehicleBrand": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "vehicleModel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "vehicleYear": {
+          "type": "number"
+        },
+        "vehicleColor": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "company": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "verificationStatus": {
+          "type": "string",
+          "enum": ["verificado", "pendiente", "vencido", "suspendido"]
+        },
+        "disciplinaryStatus": {
+          "type": "string",
+          "enum": ["sin_antecedentes", "amonestacion_leve", "en_investigacion", "sancionado"]
+        },
+        "licenseExpiry": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "soatExpiry": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "rtmExpiry": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "operationCardExpiry": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "insuranceExpiry": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "avgRating": {
+          "type": "number"
+        },
+        "totalRatings": {
+          "type": "number"
+        },
+        "totalRides": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "driverCode",
+        "fullName",
+        "plate",
+        "internalNumber",
+        "vehicleBrand",
+        "vehicleModel",
+        "vehicleYear",
+        "vehicleColor",
+        "company",
+        "verificationStatus",
+        "disciplinaryStatus",
+        "licenseExpiry",
+        "soatExpiry",
+        "rtmExpiry",
+        "operationCardExpiry",
+        "insuranceExpiry",
+        "avgRating",
+        "totalRatings",
+        "totalRides",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DriverPrivate": {
+      "title": "DriverPrivate",
+      "description": "Private PII and compliance dossier for a registered driver (restricted to owner and admins).",
+      "type": "object",
+      "properties": {
+        "driverCode": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "documentId": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 30
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 25
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "birthDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "emergencyContact": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "licenseNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "licenseCategory": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "soatPolicy": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "rtmCertificate": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "operationCardNumber": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "disciplinaryCertNumber": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "disciplinaryNotes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "driverCode",
+        "documentId",
+        "phone",
+        "email",
+        "address",
+        "licenseNumber",
+        "licenseCategory",
+        "soatPolicy",
+        "rtmCertificate",
+        "operationCardNumber",
+        "disciplinaryCertNumber",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Ride": {
+      "title": "Ride",
+      "description": "Active or completed passenger trip record linked to a verified taxi driver.",
+      "type": "object",
+      "properties": {
+        "ticketCode": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "driverId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "driverName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "driverPlate": {
+          "type": "string",
+          "maxLength": 12
+        },
+        "internalNumber": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "passengerName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "pickupLabel": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "pickupLat": {
+          "type": "number"
+        },
+        "pickupLng": {
+          "type": "number"
+        },
+        "destinationLabel": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "currentLat": {
+          "type": "number"
+        },
+        "currentLng": {
+          "type": "number"
+        },
+        "fareAmount": {
+          "type": "number"
+        },
+        "departureTimeLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "status": {
+          "type": "string",
+          "enum": ["en_curso", "finalizado", "cancelado"]
+        },
+        "rating": {
+          "type": "number"
+        },
+        "ratingTags": {
+          "type": "array",
+          "maxLength": 6
+        },
+        "ratingComment": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ticketCode",
+        "driverId",
+        "driverName",
+        "driverPlate",
+        "internalNumber",
+        "pickupLabel",
+        "pickupLat",
+        "pickupLng",
+        "destinationLabel",
+        "currentLat",
+        "currentLng",
+        "fareAmount",
+        "departureTimeLabel",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Trusted allowlist of administrator UIDs."
+    },
+    "/drivers/{driverId}": {
+      "schema": { "$ref": "#/entities/DriverPublic" },
+      "description": "Public verification records for registered taxis (no PII)."
+    },
+    "/drivers/{driverId}/private/dossier": {
+      "schema": { "$ref": "#/entities/DriverPrivate" },
+      "description": "Sensitive PII and document serial numbers restricted to admins and driver owner."
+    },
+    "/rides/{rideId}": {
+      "schema": { "$ref": "#/entities/Ride" },
+      "description": "Live and completed passenger rides with GPS coordinates, fares, and ratings."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "TOLITECNO - Registro y Verificación de Taxis",
+  "description": "Plataforma de registro de conductores de taxi TOLITECNO con verificación QR, carnet digital, calcomanía vehicular, ticket por WhatsApp, calificación de viajes y panel administrativo en tiempo real.",
+  "requestFramePermissions": ["geolocation", "camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
